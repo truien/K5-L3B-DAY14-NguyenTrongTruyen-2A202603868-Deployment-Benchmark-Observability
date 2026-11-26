@@ -8,8 +8,20 @@ Yêu cầu:
 """
 
 
-def verify_api_key() -> str:
-    """Dependency cho FastAPI — dùng trong /ask: Depends(verify_api_key)."""
-    # TODO: đọc header X-API-Key (gợi ý: fastapi.security.APIKeyHeader),
-    #       so sánh với settings.agent_api_key; thiếu/sai → raise HTTPException(status_code=401)
-    raise NotImplementedError("TODO: verify_api_key")
+import secrets
+from typing import Optional
+from fastapi import HTTPException, Security
+from fastapi.security import APIKeyHeader
+from app.config import settings
+
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def verify_api_key(api_key: Optional[str] = Security(api_key_header)) -> str:
+    if (
+        not settings.agent_api_key
+        or not api_key
+        or not secrets.compare_digest(api_key, settings.agent_api_key)
+    ):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
+    return api_key
